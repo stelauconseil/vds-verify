@@ -21,7 +21,7 @@ VDS Verify fait partie des [applications reconnues par France Titres](https://an
 1. **Téléchargez VDS Verify**, gratuit et sans compte, sur [iPhone]({{ site.appstore_url }}) ou [Android]({{ site.playstore_url }}).
 2. **Scannez le code 2D-Doc** du document, imprimé sur papier ou affiché à l'écran.
 3. **Lisez le résultat** : l'application indique si la signature est valide, affiche les données signées et le détail du certificat.
-4. **Comparez** les données décodées avec celles imprimées sur le document. Une différence signale une falsification.
+4. **Comparez** les données décodées avec celles imprimées sur le document. Une différence signale une falsification. Si vous avez scanné ou importé le document entier, VDS Verify fait cette comparaison pour vous et affiche un indice de concordance.
 
 ## Ce que vérifie un contrôle 2D-Doc
 

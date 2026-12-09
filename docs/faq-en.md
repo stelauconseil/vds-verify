@@ -38,6 +38,18 @@ faq:
       Tap the **Document** tab, then **Scan a document**: your phone's document scanner opens. Snap the whole page, no need to aim at the code: VDS Verify finds the 2D-Doc (Datamatrix or QR Code) on the page and verifies it. Handy for an A4 document or a code too small to aim at up close.
 
       Is the document already a photo or a file (a PDF received by email, a screenshot)? Tap **Document**, then **Import from the photo library** or **Import from files**: VDS Verify looks for the 2D-Doc in the image or in the pages of the PDF.
+  - q: What does the match with the 2D-Doc mean?
+    a: |
+      A genuine 2D-Doc can be copied onto a forged document: its signature stays valid, but the printed information is no longer its own. When you scan or import a whole document, VDS Verify reads the text printed on the page and looks for each 2D-Doc field in it (name, address, amounts, reference tax income…), allowing for formatting differences (dates, spaces in amounts, decimals).
+
+      Next to the 2D-Doc status, the result shows a confidence index:
+
+      - **Document intact**: every key field is printed on the page;
+      - **Partial match**: one key field was not found, often a reading error: check it by eye;
+      - **Document does not match**: the holder's name or several key fields are missing from the page;
+      - **Not verifiable**: too few fields to compare.
+
+      The field-by-field detail is in the Details tab and in the PDF and JSON exports. This index is an aid: only the signature proves the 2D-Doc is authentic.
   - q: How does VDS verification work?
     a: |
       To decode and verify a VDS, VDS Verify:
@@ -53,6 +65,8 @@ faq:
   - q: Is personal data stored?
     a: |
       The VDS to decode is sent to our decoding API, which performs the operations above and returns the result and decoded data. The API processes this data in memory: nothing is stored in any form and the API generates no logs.
+
+      The text printed on a scanned or imported document is read on your phone, for the match with the 2D-Doc: it is never sent or kept.
 
       The VDS Verify mobile app keeps a local history, on your phone only, containing the decoding results.
   - q: Who can issue VDS?

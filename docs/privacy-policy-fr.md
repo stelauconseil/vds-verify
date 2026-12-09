@@ -22,6 +22,10 @@ Nous ne recueillons aucune information personnelle identifiable lors de l'utilis
 
 Les données contenues dans les CEV que vous soumettez sont traitées en temps réel pour vérifier leur authenticité et intégrité. Ces données ne sont ni enregistrées ni conservées après le traitement. Aucune trace de votre utilisation du service n'est conservée.
 
+### 2.3. Lecture du Texte des Documents Scannés
+
+Lorsque vous scannez ou importez un document entier, le texte imprimé sur la page est lu sur votre appareil afin de le comparer aux données du CEV. Ce texte n'est jamais transmis à nos serveurs ni conservé : seule la liste des champs retrouvés ou non est enregistrée dans l'historique local de votre téléphone.
+
 ## 3. Données Techniques et Cookies
 
 Nous pouvons collecter des informations techniques non identifiables, telles que le type de navigateur, le système d’exploitation et des données agrégées, dans le but d'améliorer la performance et l’expérience utilisateur. Aucun cookie persistant n’est utilisé à des fins de suivi.

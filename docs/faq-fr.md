@@ -37,6 +37,18 @@ faq:
       Touchez l'onglet **Document** puis **Scanner un document** : le scanner de documents de votre téléphone s'ouvre. Photographiez la page entière, sans viser le code : VDS Verify trouve le 2D-Doc (Datamatrix ou QR Code) sur la page et le vérifie. Pratique pour un document A4 ou un code trop petit pour être visé de près.
 
       Le document est déjà une photo ou un fichier (PDF reçu par e-mail, capture d'écran) ? Touchez **Document** puis **Importer depuis la galerie** ou **Importer depuis les documents** : VDS Verify cherche le 2D-Doc dans l'image ou dans les pages du PDF.
+  - q: Que signifie la concordance avec le 2D-Doc ?
+    a: |
+      Un 2D-Doc authentique peut être recopié sur un document falsifié : sa signature reste valide, mais les informations imprimées ne sont plus les siennes. Quand vous scannez ou importez un document entier, VDS Verify lit le texte imprimé sur la page et y recherche chaque donnée du 2D-Doc (nom, adresse, montants, revenu fiscal de référence…), en tolérant les différences de mise en forme (dates, espaces dans les montants, décimales).
+
+      Le résultat affiche, à côté du statut du 2D-Doc, un indice de confiance :
+
+      - **Document intègre** : toutes les données clés sont imprimées sur la page ;
+      - **Concordance partielle** : une donnée clé n'a pas été retrouvée, souvent une erreur de lecture : vérifiez-la à l'œil ;
+      - **Document non conforme** : le nom du titulaire ou plusieurs données clés sont absents de la page ;
+      - **Non vérifiable** : trop peu de données à comparer.
+
+      Le détail champ par champ figure dans l'onglet Détails et dans les exports PDF et JSON. Cet indice est une aide : seule la signature atteste l'authenticité du 2D-Doc.
   - q: Comment fonctionne la vérification d'un CEV ?
     a: |
       Afin de décoder et vérifier un CEV, l'application VDS Verify :
@@ -52,6 +64,8 @@ faq:
   - q: Les données personnelles sont-elles stockées ?
     a: |
       Le CEV à décoder est transmis à notre API de décodage, qui réalise les opérations détaillées plus haut et renvoie le résultat et les données décodées. Cette API traite ces données en mémoire : aucune information n'est stockée sous quelque forme que ce soit et l'API ne génère aucun log.
+
+      Le texte imprimé sur un document scanné ou importé est lu sur votre téléphone, pour la concordance avec le 2D-Doc : il n'est jamais envoyé ni conservé.
 
       L'application mobile VDS Verify conserve un historique local, sur votre téléphone uniquement, qui contient les résultats des décodages.
   - q: Qui peut créer des CEV ?

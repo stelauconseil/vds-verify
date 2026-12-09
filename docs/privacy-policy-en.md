@@ -17,6 +17,8 @@ VDS Verify is an online service provided by Stelau Conseil that allows users to 
 
 We do not collect any personally identifiable information when you use VDS Verify. The data contained in the VDS you submit is processed in real time solely to verify its authenticity and integrity. This data is not stored or retained after processing. No logs or traces of your usage are kept.
 
+When you scan or import a whole document, the text printed on the page is read on your device to compare it with the VDS data. This text is never sent to our servers or kept: only the list of fields found or not found is saved in your phone's local history.
+
 ## 3. Data Security
 
 Although we do not store any personal data, we implement appropriate security measures to protect real-time processed information against unauthorized access, disclosure, alteration, or destruction.

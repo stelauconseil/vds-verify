@@ -41,8 +41,8 @@ fr:
               title: Signature vérifiée
               text: Contrôle de la signature électronique et de la validité du certificat (dates, révocation) via la Trusted List de l'ANTS.
             - icon: doc
-              title: Données lisibles
-              text: Les données du cachet sont décodées et présentées clairement, avec le détail technique de l'en-tête et de la signature.
+              title: Données comparées au document
+              text: Les données du cachet sont décodées et présentées clairement. Sur un document scanné ou importé, elles sont comparées au texte imprimé sur la page pour repérer un 2D-Doc recopié sur un autre document.
             - icon: lock
               title: Aucune donnée conservée
               text: Le décodage est effectué en mémoire, sans stockage ni journalisation côté serveur. L'historique reste sur votre téléphone.
@@ -56,7 +56,7 @@ fr:
             - title: Vérification
               text: Validité du certificat et signature du cachet sont contrôlées.
             - title: Résultat
-              text: Statut du CEV, données décodées et informations de signature.
+              text: Statut du CEV, données décodées, signature et concordance avec le document scanné.
             - title: Export
               text: Partagez le résultat en PDF lisible ou en JSON structuré.
     gallery:
@@ -66,8 +66,8 @@ fr:
           alt: Justificatif d'identité vérifié
         - src: details
           alt: Détails techniques et signature du CEV
-        - src: driving-record
-          alt: Relevé d'information du permis de conduire
+        - src: match
+          alt: Concordance entre le document scanné et son 2D-Doc
         - src: history
           alt: Historique des documents vérifiés
         - src: share
@@ -153,8 +153,8 @@ en:
               title: Verified signature
               text: Checks the electronic signature and the certificate's validity (dates, revocation) against the ANTS Trusted List.
             - icon: doc
-              title: Readable data
-              text: Seal data is decoded and clearly displayed, with full technical details of the header and signature.
+              title: Data checked against the page
+              text: Seal data is decoded and clearly displayed. On a scanned or imported document, it is compared with the text printed on the page to spot a 2D-Doc copied onto another document.
             - icon: lock
               title: Nothing stored
               text: Decoding happens in memory, with no server-side storage or logging. History stays on your phone.
@@ -168,7 +168,7 @@ en:
             - title: Verification
               text: Certificate validity and seal signature are checked.
             - title: Result
-              text: Seal status, decoded data and signature information.
+              text: Seal status, decoded data, signature and match with the scanned document.
             - title: Export
               text: Share the result as a readable PDF or structured JSON.
     gallery:
@@ -178,8 +178,8 @@ en:
           alt: Verified identity proof
         - src: details
           alt: Seal technical details and signature
-        - src: driving-record
-          alt: Driving licence record
+        - src: match
+          alt: Match between the scanned document and its 2D-Doc
         - src: history
           alt: History of verified documents
         - src: share

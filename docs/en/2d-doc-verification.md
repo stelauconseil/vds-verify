@@ -22,7 +22,7 @@ VDS Verify is one of the [2D-Doc reader apps recognised by France Titres](https:
 1. **Download VDS Verify**. It is free and needs no account, on [iPhone]({{ site.appstore_url }}) or [Android]({{ site.playstore_url }}).
 2. **Scan the 2D-Doc code** on the document, printed on paper or shown on a screen.
 3. **Read the result**: the app shows whether the signature is valid, along with the signed data and the certificate details.
-4. **Compare** the decoded data with what is printed on the document. Any difference means the document was falsified.
+4. **Compare** the decoded data with what is printed on the document. Any difference means the document was falsified. If you scanned or imported the whole document, VDS Verify makes this comparison for you and shows a match index.
 
 ## What a 2D-Doc check verifies
 
