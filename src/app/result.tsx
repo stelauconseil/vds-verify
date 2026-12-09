@@ -224,7 +224,7 @@ function OcrMatchSection({ match, lang }: { match: OcrMatch; lang: string }) {
                             .join(", ")}
                         style={styles.ocrFieldRow}
                     >
-                        <View style={{ flexShrink: 1 }}>
+                        <View style={{ flex: 1 }}>
                             <Text style={styles.ocrFieldLabel}>
                                 {labelForKey(key, lang)}
                             </Text>
@@ -235,7 +235,13 @@ function OcrMatchSection({ match, lang }: { match: OcrMatch; lang: string }) {
                             )}
                         </View>
                         {status === "unchecked" ? (
-                            <Text style={styles.attributeLabel}>
+                            <Text
+                                style={[
+                                    styles.attributeLabel,
+                                    // Sized by its longest line: the field name wraps instead.
+                                    { textAlign: "right" },
+                                ]}
+                            >
                                 {getLabel("ocr_unchecked", lang)}
                             </Text>
                         ) : (
@@ -615,6 +621,8 @@ function ResultScreen() {
     const [isSharing, setIsSharing] = useState(false);
     const headerHeight = useHeaderHeight();
     const pendingShareAction = useRef<(() => Promise<void>) | null>(null);
+    // Screenshots: the "match" capture shows the page match section, at the end of the details.
+    const scrollRef = useRef<any>(null);
     const insets = useSafeAreaInsets();
 
     const c = useColors();
@@ -1293,6 +1301,11 @@ ${ocrHtml}
                 style={{ flex: 1, marginTop: topClearance, overflow: "hidden" }}
             >
                 <Animated.ScrollView
+                    ref={scrollRef}
+                    onContentSizeChange={() => {
+                        if (screenshotsEnabled && params.scroll === "end")
+                            scrollRef.current?.scrollToEnd({ animated: false });
+                    }}
                     testID="result-scroll"
                     onScroll={onResultScroll}
                     scrollEventThrottle={16}

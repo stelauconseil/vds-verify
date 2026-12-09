@@ -115,7 +115,7 @@ const label = {
         ocr_found: "Retrouvé",
         ocr_missing: "Non retrouvé",
         ocr_maybe_unprinted: "Peut-être non imprimé, sans effet sur l'indice",
-        ocr_unchecked: "Non vérifié (trop court ou non imprimable)",
+        ocr_unchecked: "Non vérifié\n(trop court ou non imprimable)",
         ocr_note:
             "Les champs du 2D-Doc sont recherchés dans le texte lu sur la page. Une erreur de lecture ou un champ non imprimé peut baisser l'indice : seule la signature atteste l'authenticité du 2D-Doc.",
         true: "oui",
@@ -253,7 +253,7 @@ const label = {
         manifest_version: "Manifest Version",
         sign_datetime: "Signature Date",
         testdata: "Test Data",
-        block_2ddoc: "2D-Doc",
+        block_2ddoc: "VDS",
         block_scanned: "Scanned document",
         short_valid: "valid",
         short_invalid: "invalid",
@@ -263,7 +263,7 @@ const label = {
         short_partial: "partial match",
         short_mismatch: "does not match",
         short_unverifiable: "not verifiable",
-        ocr_section: "Match with the 2D-Doc",
+        ocr_section: "Match with the VDS",
         ocr_index: "Confidence index",
         ocr_intact: "Document intact",
         ocr_partial: "Partial match",
@@ -272,9 +272,9 @@ const label = {
         ocr_found: "Found",
         ocr_missing: "Not found",
         ocr_maybe_unprinted: "Possibly not printed, no effect on the index",
-        ocr_unchecked: "Not checked (too short or not printable)",
+        ocr_unchecked: "Not checked\n(too short or not printable)",
         ocr_note:
-            "The 2D-Doc fields are searched for in the text read on the page. A misread or an unprinted field can lower the index: only the signature proves the 2D-Doc is genuine.",
+            "The VDS fields are searched for in the text read on the page. A misread or an unprinted field can lower the index: only the signature proves the VDS is genuine.",
         true: "yes",
         false: "no",
         // 2D-Doc header
