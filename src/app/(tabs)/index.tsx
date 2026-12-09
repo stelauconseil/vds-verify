@@ -164,10 +164,15 @@ export default function ScanRoute() {
         };
     }, [getCameraPermission]);
 
+    // Screenshots: simctl can no longer pre-grant the camera on iOS 27 simulators, so the capture
+    // app never asks; only the demo (no real camera) stands in for the feed.
+    const cameraGranted = screenshotsEnabled
+        ? params.demo === "card" || params.demo === "document"
+        : !!permission?.granted;
     const cameraActive =
         isFocused &&
         appState === "active" &&
-        !!permission?.granted &&
+        cameraGranted &&
         !documentScanning &&
         // Arriving from the "Document" tab: don't start the live camera only to stop it.
         !params.scanDocument;
@@ -404,7 +409,7 @@ export default function ScanRoute() {
 
     // A refusal shows the permission panel, which goes away once access is granted.
     useEffect(() => {
-        void requestPermission().catch(() => {});
+        if (!screenshotsEnabled) void requestPermission().catch(() => {});
     }, [requestPermission]);
 
     useEffect(() => {
@@ -689,7 +694,7 @@ export default function ScanRoute() {
                     </View>
                 ) : null}
             </ReservedRegionsProvider>
-            {isFocused && permission && !permission.granted && (
+            {!screenshotsEnabled && isFocused && permission && !permission.granted && (
                 <View
                     style={[
                         styles.permissionPanel,

@@ -45,6 +45,21 @@ export const testResults: VdsResult[] = [
         vds_standard: "DOC_105",
         testdata: false,
         sign_is_valid: true,
+        // Not from the API: the page match of a scanned paper copy (src/ocr-match.ts), shown
+        // on the identity and match screenshots.
+        ocrMatch: {
+            found: [
+                "destinataire",
+                "nom d'usage",
+                "nom de naissance",
+                "prénoms",
+                "date de naissance",
+                "lieu de naissance",
+                "nationalité",
+            ],
+            missing: [],
+            unchecked: ["durée de validité", "sexe"],
+        },
     },
     {
         data: {

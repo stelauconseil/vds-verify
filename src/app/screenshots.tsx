@@ -44,7 +44,11 @@ export default function ScreenshotSetup() {
                     pathname: "/result",
                     params: {
                         result: JSON.stringify(testResults[screen === "driving-record" ? 1 : 0]),
-                        tab: screen === "details" ? "details" : "data",
+                        tab:
+                            screen === "details" || screen === "match"
+                                ? "details"
+                                : "data",
+                        scroll: screen === "match" ? "end" : "",
                         share: screen === "share" ? "1" : "",
                     },
                 });
