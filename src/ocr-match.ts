@@ -66,7 +66,11 @@ function variants(value: string): string[] {
         const [, y, m, d] = iso;
         return [d + m + y, d + m + y.slice(2), y + m + d];
     }
-    return [clean(value)];
+    // A number ("3", "11111.5") is also looked up by value among the page's decimal numbers.
+    const number = /^\d+(?:[.,]\d+)?$/.test(value)
+        ? NUMBER + Number(value.replace(",", "."))
+        : null;
+    return number ? [clean(value), number] : [clean(value)];
 }
 
 function leaves(value: DataValue): string[] {
@@ -94,12 +98,19 @@ function withinDistance(text: string, needle: string, maxErrors: number) {
     return false;
 }
 
-type Page = { text: string; words: Set<string> };
+type Page = { text: string; words: Set<string>; decimals: Set<string> };
+
+// Prefix of a numeric form; clean() strips it from every other form, so it never collides.
+const NUMBER = "#";
 
 // null: not checkable. One letter, or a number of 4 digits or less ("0001" pages, "30" days),
 // matches by chance or is not printed as such; long values (images, base64 seals) are never
 // printed, and would make the O(page x value) search block the JS thread for seconds.
 function appears(page: Page, value: string): boolean | null {
+    // Printed with decimals ("3,00" parts, "11 111,00" €): rarely there by chance. Not found
+    // proves nothing (printed without decimals): the plain form decides.
+    if (value.startsWith(NUMBER))
+        return page.decimals.has(value.slice(NUMBER.length)) || null;
     if (value.length <= 1 || /^\d{1,4}$/.test(value) || value.length > 80)
         return null;
     const v = fold(value);
@@ -121,8 +132,17 @@ export function matchPageText(
             [
                 ...pageText.split(/[^\p{L}\p{N}]+/u),
                 // Amounts printed with thousands separators ("11 111", "11.111") are one word.
-                ...(pageText.match(/\d{1,3}(?:[ .  ]\d{3})+/g) ?? []),
+                ...(pageText.match(/\d{1,3}(?:[ .\u00a0\u202f]\d{3})+/g) ?? []),
             ].map((w) => fold(clean(w))),
+        ),
+        // Numbers with 1 or 2 decimals, thousands separators allowed: "3,00" -> "3".
+        decimals: new Set(
+            (
+                pageText.match(/\d+(?:[ \u00a0\u202f]\d{3})*[.,]\d{1,2}(?!\d)/g) ??
+                []
+            ).map((n) =>
+                String(Number(n.replace(/[ \u00a0\u202f]/g, "").replace(",", "."))),
+            ),
         ),
     };
     const match: OcrMatch = { found: [], missing: [], unchecked: [] };

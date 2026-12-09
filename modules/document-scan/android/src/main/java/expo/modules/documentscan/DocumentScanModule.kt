@@ -6,17 +6,37 @@ import android.graphics.Matrix
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.ParcelFileDescriptor
+import com.google.android.gms.tasks.Tasks
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import expo.modules.kotlin.exception.CodedException
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import java.io.File
 import java.io.FileOutputStream
+import java.util.concurrent.TimeUnit
 
-// PDF pages as images for expo-camera's scanFromURLAsync (ML Kit), which reads images only.
-// Scanning the live camera and photos stays in JS (modules/document-scan/index.ts).
+// PDF pages as images for expo-camera's scanFromURLAsync (ML Kit), which reads images only,
+// and the OCR text of a page. Scanning codes stays in JS (modules/document-scan/index.ts).
 class DocumentScanModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("DocumentScan")
+
+    // The page's text, for the JS check that the printed fields match the code
+    // (src/ocr-match.ts); null if it fails or runs late: the scan still works without the check.
+    AsyncFunction("recognizeTextAsync") { uri: String ->
+      val context = appContext.reactContext ?: return@AsyncFunction null
+      val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+      try {
+        val image = InputImage.fromFilePath(context, Uri.parse(uri))
+        Tasks.await(recognizer.process(image), 5, TimeUnit.SECONDS).text.ifBlank { null }
+      } catch (e: Exception) {
+        null
+      } finally {
+        recognizer.close()
+      }
+    }
 
     AsyncFunction("pdfPageCountAsync") { uri: String -> open(uri) { it.pageCount } }
 

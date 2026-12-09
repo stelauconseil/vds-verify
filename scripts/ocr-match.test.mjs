@@ -99,3 +99,25 @@ test("amounts printed with thousands separators are found", () => {
         ["Revenu fiscal de référence"],
     );
 });
+
+test("short numbers are found when printed with decimals", () => {
+    const data = { "Nombre de parts": "3", "Nom": "MARTIN" };
+    assert.deepEqual(
+        matchPageText(data, "Nom MARTIN Nombre de parts : 3,00").found,
+        ["Nombre de parts", "Nom"],
+    );
+    // Printed without decimals: still too short to tell, not checked.
+    assert.deepEqual(
+        matchPageText(data, "Nom MARTIN Nombre de parts : 3").unchecked,
+        ["Nombre de parts"],
+    );
+    // Another value with decimals does not match.
+    assert.deepEqual(
+        matchPageText(data, "Nom MARTIN Nombre de parts : 2,50").unchecked,
+        ["Nombre de parts"],
+    );
+    assert.deepEqual(
+        matchPageText({ Montant: "11111" }, "Total 11 111,00 €").found,
+        ["Montant"],
+    );
+});

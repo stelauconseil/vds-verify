@@ -13,3 +13,9 @@ android {
     versionName "1.0.0"
   }
 }
+
+dependencies {
+  // On-device OCR of the page carrying the code (src/ocr-match.ts). Bundled model, like the
+  // barcode scanner expo-camera bundles: works offline from the first scan.
+  implementation "com.google.mlkit:text-recognition:16.0.1"
+}

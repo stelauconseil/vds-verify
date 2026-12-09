@@ -12,7 +12,7 @@ export type ScannedCode = {
     data?: string;
     dataMatrixCodewords?: string;
     messageBytes?: string;
-    // iOS document scan/import: the OCR text of the page carrying the code (src/ocr-match.ts).
+    // Document scan/import: the OCR text of the page carrying the code (src/ocr-match.ts).
     pageText?: string;
 };
 
@@ -31,6 +31,7 @@ const android =
         ? requireNativeModule<{
               pdfPageCountAsync(uri: string): Promise<number>;
               renderPdfPageAsync(uri: string, index: number): Promise<string>;
+              recognizeTextAsync(uri: string): Promise<string | null>;
           }>("DocumentScan")
         : null;
 
@@ -68,6 +69,17 @@ function deleteFile(uri: string) {
     } catch {}
 }
 
+// Android: the codes ML Kit finds in a page image, with the page's OCR text when it has any.
+async function detectInImageAndroid(uri: string): Promise<ScannedCode[]> {
+    const found = await scanFromURLAsync(uri, [...SYMBOLOGIES]);
+    if (!found.length) return [];
+    const pageText = await android!.recognizeTextAsync(uri).catch(() => null);
+    return found.map((b) => ({
+        ...toScannedCode(b),
+        pageText: pageText ?? undefined,
+    }));
+}
+
 // Android: ML Kit document scanner, then ML Kit barcode scan of each page.
 async function scanAndroid(): Promise<ScannedCode[] | null> {
     if (!CameraView.isDocumentScannerAvailable)
@@ -77,8 +89,7 @@ async function scanAndroid(): Promise<ScannedCode[] | null> {
     try {
         const codes: ScannedCode[] = [];
         for (const page of scan.pages) {
-            const found = await scanFromURLAsync(page, [...SYMBOLOGIES]);
-            codes.push(...found.map(toScannedCode));
+            codes.push(...(await detectInImageAndroid(page)));
         }
         return codes;
     } finally {
@@ -92,8 +103,8 @@ async function detectInPdfAndroid(uri: string): Promise<ScannedCode[]> {
     for (let index = 0; index < count; index++) {
         const page = await android!.renderPdfPageAsync(uri, index);
         try {
-            const found = await scanFromURLAsync(page, [...SYMBOLOGIES]);
-            if (found.length) return found.map(toScannedCode);
+            const found = await detectInImageAndroid(page);
+            if (found.length) return found;
         } finally {
             deleteFile(page);
         }
@@ -127,9 +138,7 @@ async function detectInFile(uri: string, pdf: boolean): Promise<ScannedCode[]> {
             ? await ios.detectCodesInFileAsync(uri)
             : pdf
               ? await detectInPdfAndroid(uri)
-              : (await scanFromURLAsync(uri, [...SYMBOLOGIES])).map(
-                    toScannedCode,
-                );
+              : await detectInImageAndroid(uri);
         return unique(codes);
     } catch (error: any) {
         // Android wraps the native message ("… rejected. → Caused by: error_file_locked").
