@@ -41,6 +41,7 @@ import {
 } from "@/components/DocumentSourceSheet";
 import { normalizeVdsResult, type VdsResult } from "@/types/vds";
 import { integrityFetch } from "@/integrity";
+import { matchPageText } from "@/ocr-match";
 import {
     importDocumentAsync,
     importPhotoAsync,
@@ -270,7 +271,12 @@ export default function ScanRoute() {
 
     const processResult = useCallback(
         // Data Matrix: exact content alongside the text (see modules/document-scan ScannedCode)
-        async ({ data, dataMatrixCodewords, messageBytes }: ScannedCode) => {
+        async ({
+            data,
+            dataMatrixCodewords,
+            messageBytes,
+            pageText,
+        }: ScannedCode) => {
             if (
                 processingRef.current ||
                 decodedRef.current ||
@@ -311,6 +317,11 @@ export default function ScanRoute() {
                             showError("error_invalid_qr");
                             return;
                         }
+                        if (pageText)
+                            normalized.ocrMatch = matchPageText(
+                                normalized.data,
+                                pageText,
+                            );
                         try {
                             await Haptics.impactAsync(
                                 Haptics.ImpactFeedbackStyle.Light,
@@ -658,11 +669,23 @@ export default function ScanRoute() {
                             },
                         ]}
                     >
-                        <ActivityIndicator
-                            size="large"
-                            color={theme.color.text[colorScheme]}
-                            accessibilityLabel={getLabel("decoding", lang)}
-                        />
+                        {/* Plain background behind the result modal: the camera stays off until it closes. */}
+                        {!result && (
+                            <>
+                                <ActivityIndicator
+                                    size="large"
+                                    color={theme.color.text[colorScheme]}
+                                />
+                                <Text
+                                    style={[
+                                        styles.decodingText,
+                                        { color: theme.color.text[colorScheme] },
+                                    ]}
+                                >
+                                    {getLabel("decoding", lang)}…
+                                </Text>
+                            </>
+                        )}
                     </View>
                 ) : null}
             </ReservedRegionsProvider>
@@ -748,6 +771,11 @@ const styles = StyleSheet.create({
         ...StyleSheet.absoluteFill,
         justifyContent: "center",
         alignItems: "center",
+        gap: 16,
+    },
+    decodingText: {
+        fontSize: 16,
+        textAlign: "center",
     },
     content: {
         ...StyleSheet.absoluteFill,

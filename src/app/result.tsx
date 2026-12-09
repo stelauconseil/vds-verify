@@ -53,6 +53,12 @@ import { useScanStatus } from "@/contexts/ScanStatusContext";
 import { useSettings } from "@/contexts/SettingsContext";
 import { screenshotsEnabled } from "@/screenshots";
 import { getLang, formatData, isBase64, getLabel } from "@/components/Label";
+import {
+    isKeyField,
+    ocrVerdict,
+    type OcrMatch,
+    type OcrVerdict,
+} from "@/ocr-match";
 import { normalizeVdsResult } from "@/types/vds";
 import { BlurView } from "expo-blur";
 import * as FileSystem from "expo-file-system/legacy";
@@ -148,6 +154,118 @@ function labelForKey(key: string, lang?: string) {
     const guess = getLabel(key, lang);
     if (guess && guess !== key) return guess;
     return key.charAt(0).toUpperCase() + key.slice(1).replaceAll("_", " ");
+}
+
+// Same icons and theme colors as the 2D-Doc verdict (StatusBadge).
+const OCR_VERDICT_STYLE: Record<
+    OcrVerdict,
+    { icon: string; color: "success" | "warning" | "error" }
+> = {
+    intact: { icon: "checkmark-circle", color: "success" },
+    partial: { icon: "alert-circle", color: "warning" },
+    mismatch: { icon: "close-circle", color: "error" },
+    unverifiable: { icon: "help-circle", color: "warning" },
+};
+
+// Document scan: the 2D-Doc fields found in the page's printed text, field by field. An
+// indication next to the signature verdict: OCR misreads and unprinted fields lower it too.
+function OcrMatchSection({ match, lang }: { match: OcrMatch; lang: string }) {
+    const c = useColors();
+    const styles = useMemo(() => getStyles(c), [c]);
+    const verdict = ocrVerdict(match);
+    const { icon, color: colorKey } = OCR_VERDICT_STYLE[verdict];
+    const color = c[colorKey];
+    const checked = match.found.length + match.missing.length;
+    // Same rule as ocrVerdict: without any key field, every field counts.
+    const hasKey = [...match.found, ...match.missing].some(isKeyField);
+    const maybeUnprinted = (key: string) =>
+        hasKey && match.missing.includes(key) && !isKeyField(key);
+    const rows: (readonly [string, "found" | "missing" | "unchecked"])[] = [
+        ...match.found.map((k) => [k, "found"] as const),
+        ...match.missing.map((k) => [k, "missing"] as const),
+        ...match.unchecked.map((k) => [k, "unchecked"] as const),
+    ];
+    return (
+        <Section
+            title={getLabel("ocr_section", lang)}
+            icon={
+                <Ionicons
+                    name={icon as any}
+                    size={20}
+                    color={color}
+                    style={{ marginRight: theme.space8 }}
+                />
+            }
+        >
+            <View style={styles.sectionContent}>
+                <AttributeRow
+                    label={getLabel("ocr_index", lang)}
+                    value={
+                        <Text
+                            selectable
+                            style={[styles.attributeValue, { color }]}
+                        >
+                            {`${getLabel(`ocr_${verdict}`, lang)} (${match.found.length}/${checked})`}
+                        </Text>
+                    }
+                    index={0}
+                />
+                {rows.map(([key, status]) => (
+                    <View
+                        key={`ocr-${key}`}
+                        accessible
+                        accessibilityLabel={[
+                            labelForKey(key, lang),
+                            getLabel(`ocr_${status}`, lang),
+                            maybeUnprinted(key) &&
+                                getLabel("ocr_maybe_unprinted", lang),
+                        ]
+                            .filter(Boolean)
+                            .join(", ")}
+                        style={styles.ocrFieldRow}
+                    >
+                        <View style={{ flexShrink: 1 }}>
+                            <Text style={styles.ocrFieldLabel}>
+                                {labelForKey(key, lang)}
+                            </Text>
+                            {maybeUnprinted(key) && (
+                                <Text style={styles.attributeLabel}>
+                                    {getLabel("ocr_maybe_unprinted", lang)}
+                                </Text>
+                            )}
+                        </View>
+                        {status === "unchecked" ? (
+                            <Text style={styles.attributeLabel}>
+                                {getLabel("ocr_unchecked", lang)}
+                            </Text>
+                        ) : (
+                            <Ionicons
+                                name={status === "found" ? "checkmark" : "close"}
+                                size={20}
+                                color={
+                                    status === "found"
+                                        ? c.textPrimary
+                                        : c.textSecondary
+                                }
+                            />
+                        )}
+                    </View>
+                ))}
+            </View>
+            <Text style={styles.noSignerText}>{getLabel("ocr_note", lang)}</Text>
+        </Section>
+    );
+}
+
+// Details tab: groups the sections by what they describe (the 2D-Doc, the scanned page).
+function BlockTitle({ title }: { title: string }) {
+    const c = useColors();
+    const styles = useMemo(() => getStyles(c), [c]);
+    return (
+        <Text accessibilityRole="header" style={styles.blockTitle}>
+            {title}
+        </Text>
+    );
 }
 
 function formatDocumentTypeTitle(value: unknown): string | undefined {
@@ -386,9 +504,11 @@ function Base64PreviewImage({
 function StatusBadge({
     status,
     lang,
+    caption,
 }: {
     status: "valid" | "invalid" | "unsigned" | "nonverifiable";
     lang: string;
+    caption?: string;
 }) {
     const c = useColors();
     const styles = getStyles(c);
@@ -415,22 +535,55 @@ function StatusBadge({
         },
     };
 
-    const config = statusConfig[status];
+    return <Badge {...statusConfig[status]} caption={caption} />;
+}
 
+// Document scan: the page's confidence index, next to the 2D-Doc verdict.
+function OcrBadge({ match, lang }: { match: OcrMatch; lang: string }) {
+    const c = useColors();
+    const verdict = ocrVerdict(match);
+    const { icon, color } = OCR_VERDICT_STYLE[verdict];
+    return (
+        <Badge
+            icon={icon}
+            color={c[color]}
+            text={getLabel(`ocr_${verdict}`, lang)}
+            caption={getLabel("block_scanned", lang)}
+        />
+    );
+}
+
+// A verdict: large alone, smaller with a caption when two sit side by side.
+function Badge({
+    icon,
+    color,
+    text,
+    caption,
+}: {
+    icon: string;
+    color: string;
+    text: string;
+    caption?: string;
+}) {
+    const c = useColors();
+    const styles = getStyles(c);
     return (
         <View
             accessible
             accessibilityRole="header"
-            accessibilityLabel={config.text}
-            style={styles.statusBadge}
+            accessibilityLabel={caption ? `${caption}, ${text}` : text}
+            style={[styles.statusBadge, caption ? { flex: 1 } : null]}
         >
-            <Ionicons
-                name={config.icon as any}
-                size={56}
-                color={config.color}
-            />
-            <Text style={[styles.statusText, { color: config.color }]}>
-                {config.text}
+            {caption && <Text style={styles.blockTitle}>{caption}</Text>}
+            <Ionicons name={icon as any} size={caption ? 32 : 56} color={color} />
+            <Text
+                style={[
+                    styles.statusText,
+                    caption && { fontSize: 17, fontWeight: "600" },
+                    { color },
+                ]}
+            >
+                {text}
             </Text>
         </View>
     );
@@ -877,13 +1030,71 @@ function ResultScreen() {
         const sectionStyle = `font-size:16px;font-weight:700;margin:24px 0 8px;color:#111827;`;
         const tableStyle = `width:100%;border-collapse:collapse;border-radius:10px;overflow:hidden;background:#F7F9FC;margin-bottom:16px;`;
 
+        // Same colors as the signature verdict above.
+        const pdfColors = { success: "#10B981", warning: "#F59E0B", error: "#EF4444" };
+        const match = result.ocrMatch;
+        // ✓ for a good verdict, ✗ otherwise, like the app's badges.
+        const verdictLine = (
+            caption: string,
+            text: string,
+            color: string,
+            ok: boolean,
+        ) =>
+            `<p style="color:${color}">${ok ? "&#10003;" : "&#10007;"} ${caption} : ${text}</p>`;
+        let ocrHtml = "";
+        let ocrVerdictLine = "";
+        if (match) {
+            const verdict = ocrVerdict(match);
+            const color = pdfColors[OCR_VERDICT_STYLE[verdict].color];
+            const checked = match.found.length + match.missing.length;
+            const hasKey = [...match.found, ...match.missing].some(isKeyField);
+            const cell = `padding:6px 10px;`;
+            const fieldRows = (
+                [
+                    ...match.found.map((k) => [k, "found"] as const),
+                    ...match.missing.map((k) => [k, "missing"] as const),
+                    ...match.unchecked.map((k) => [k, "unchecked"] as const),
+                ] as const
+            )
+                .map(([k, status]) => {
+                    const unprinted =
+                        hasKey && status === "missing" && !isKeyField(k)
+                            ? `<div style="color:#6B7280;font-size:11px">${getLabel("ocr_maybe_unprinted", lang)}</div>`
+                            : "";
+                    const statusStyle =
+                        status === "found"
+                            ? "font-weight:600"
+                            : "color:#6B7280";
+                    return (
+                        `<tr><td style="${cell}color:#6B7280;font-size:13px">${labelForKey(k, lang)}${unprinted}</td>` +
+                        `<td style="${cell}${statusStyle}">${getLabel(`ocr_${status}`, lang)}</td></tr>`
+                    );
+                })
+                .join("");
+            ocrVerdictLine = verdictLine(
+                getLabel("block_scanned", lang),
+                getLabel(`short_${verdict}`, lang),
+                color,
+                verdict === "intact",
+            );
+            ocrHtml =
+                `<h1 style="margin-top:28px">${getLabel("ocr_section", lang)}</h1>` +
+                `<table><tr><td style="${cell}color:#6B7280;font-size:13px">${getLabel("ocr_index", lang)}</td>` +
+                `<td style="${cell}font-weight:600;color:${color}">${getLabel(`ocr_${verdict}`, lang)} (${match.found.length}/${checked})</td></tr>` +
+                fieldRows +
+                `</table><div style="color:#6B7280;font-size:12px">${getLabel("ocr_note", lang)}</div>`;
+        }
+
+
         return `<!DOCTYPE html><html><head><meta charset="utf-8"/>
 <style>body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;margin:32px;color:#111827;}
 h1{font-size:22px;margin-bottom:4px;}p{margin:4px 0 20px;color:${statusColor};font-weight:600;font-size:15px;}
-    table{${tableStyle}}tr:nth-child(even){background:#EEF2F7;}footer{margin-top:32px;font-size:11px;color:#9CA3AF;}footer .meta{margin-bottom:12px;}footer .powered{display:flex;align-items:center;justify-content:flex-end;gap:8px;font-size:12px;color:#4B5563;font-weight:600;}footer .powered img{width:18px;height:18px;border-radius:4px;object-fit:cover;}</style>
+    table{${tableStyle}}tr:nth-child(even){background:#EEF2F7;}footer{margin-top:32px;font-size:11px;color:#9CA3AF;}footer .meta{margin-bottom:12px;}footer .powered{text-decoration:none;display:flex;align-items:center;justify-content:flex-end;gap:8px;font-size:12px;color:#4B5563;font-weight:600;}footer .powered img{width:18px;height:18px;border-radius:4px;object-fit:cover;}</style>
 </head><body>
 <h1>${documentType}</h1>
-<p>${getLabel(securityStatus, lang)}</p>
+${verdictLine(getLabel("block_2ddoc", lang), getLabel(`short_${securityStatus}`, lang), statusColor, securityStatus === "valid")}
+${ocrVerdictLine}
+${match ? `<h1 style="margin-top:28px">${getLabel("block_2ddoc", lang)}</h1>` : ""}
 <h2 style="${sectionStyle}">${getLabel("data", lang)}</h2>
 <table>${dataRows}</table>
 <h2 style="${sectionStyle}">${getLabel("header", lang)}</h2>
@@ -891,9 +1102,10 @@ h1{font-size:22px;margin-bottom:4px;}p{margin:4px 0 20px;color:${statusColor};fo
 ${signerRows ? `<h2 style="${sectionStyle}">${getLabel("signer", lang)}</h2><table>${signerRows}</table>` : ""}
 <h2 style="${sectionStyle}">${getLabel("standard", lang)}</h2>
 <table><tr><td style="padding:6px 10px;color:#6B7280;font-size:13px">${getLabel("compliance", lang)}</td><td style="padding:6px 10px;font-weight:600">${get_standard(result.vds_standard)}</td></tr></table>
+${ocrHtml}
     <footer>
     <div class="meta">VDS Verify &mdash; ${new Date().toLocaleDateString()}</div>
-    <div class="powered">${logoDataUri ? `<img src="${logoDataUri}" alt="VDS Verify logo"/>` : ""}<span>${poweredBy}</span></div>
+    <a class="powered" href="https://vds-verify.stelau.com">${logoDataUri ? `<img src="${logoDataUri}" alt="VDS Verify logo"/>` : ""}<span>${poweredBy}</span></a>
     </footer>
 </body></html>`;
     };
@@ -927,7 +1139,20 @@ ${signerRows ? `<h2 style="${sectionStyle}">${getLabel("signer", lang)}</h2><tab
     const shareJson = async () => {
         setIsSharing(true);
         try {
-            const json = JSON.stringify(result, null, 2);
+            // The verdict next to the raw field lists, as shown in the app.
+            const json = JSON.stringify(
+                result.ocrMatch
+                    ? {
+                          ...result,
+                          ocrMatch: {
+                              verdict: ocrVerdict(result.ocrMatch),
+                              ...result.ocrMatch,
+                          },
+                      }
+                    : result,
+                null,
+                2,
+            );
             const path = getSharePath("json");
             await FileSystem.writeAsStringAsync(path, json, {
                 encoding: FileSystem.EncodingType.UTF8,
@@ -1094,6 +1319,14 @@ ${signerRows ? `<h2 style="${sectionStyle}">${getLabel("signer", lang)}</h2><tab
                             )}
                             {selectedTab === "details" && (
                                 <View testID="result-details-panel">
+                                    {result.ocrMatch && (
+                                        <BlockTitle
+                                            title={getLabel(
+                                                "block_2ddoc",
+                                                lang,
+                                            )}
+                                        />
+                                    )}
                                     {/* Header information section */}
                                     <Section
                                         title={getLabel("header", lang)}
@@ -1182,6 +1415,21 @@ ${signerRows ? `<h2 style="${sectionStyle}">${getLabel("signer", lang)}</h2><tab
                                             />
                                         </View>
                                     </Section>
+
+                                    {result.ocrMatch && (
+                                        <>
+                                            <BlockTitle
+                                                title={getLabel(
+                                                    "block_scanned",
+                                                    lang,
+                                                )}
+                                            />
+                                            <OcrMatchSection
+                                                match={result.ocrMatch}
+                                                lang={lang}
+                                            />
+                                        </>
+                                    )}
                                 </View>
                             )}
                         </View>
@@ -1227,10 +1475,27 @@ ${signerRows ? `<h2 style="${sectionStyle}">${getLabel("signer", lang)}</h2><tab
                             {/* Hero section - centered document info and status */}
                             {/* Verdict first: it answers the question the scan was for */}
                             <View style={styles.heroSection}>
-                                <StatusBadge
-                                    status={securityStatus}
-                                    lang={lang}
-                                />
+                                {result.ocrMatch ? (
+                                    <View style={styles.statusRow}>
+                                        <StatusBadge
+                                            status={securityStatus}
+                                            lang={lang}
+                                            caption={getLabel(
+                                                "block_2ddoc",
+                                                lang,
+                                            )}
+                                        />
+                                        <OcrBadge
+                                            match={result.ocrMatch}
+                                            lang={lang}
+                                        />
+                                    </View>
+                                ) : (
+                                    <StatusBadge
+                                        status={securityStatus}
+                                        lang={lang}
+                                    />
+                                )}
                                 <Text selectable style={styles.documentTitle}>
                                     {documentType}
                                 </Text>
@@ -1606,6 +1871,12 @@ function makeStyles(c: Colors) {
         tabLabelActive: {
             color: c.primary,
         },
+        statusRow: {
+            flexDirection: "row",
+            alignItems: "flex-start",
+            alignSelf: "stretch",
+            gap: theme.space16,
+        },
         statusBadge: {
             alignItems: "center",
             gap: theme.space4,
@@ -1620,6 +1891,26 @@ function makeStyles(c: Colors) {
             borderBottomColor: c.border,
             marginVertical: theme.space24,
             width: "100%",
+        },
+        blockTitle: {
+            fontSize: theme.fontSize12,
+            fontWeight: "600",
+            color: c.textSecondary,
+            textTransform: "uppercase",
+            letterSpacing: 1,
+            marginBottom: theme.space12,
+        },
+        ocrFieldRow: {
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: theme.space8,
+        },
+        ocrFieldLabel: {
+            flexShrink: 1,
+            color: c.textPrimary,
+            fontSize: theme.fontSize16,
+            fontWeight: "600",
         },
         sectionContainer: {
             marginBottom: theme.space24,

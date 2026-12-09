@@ -1,3 +1,5 @@
+import type { OcrMatch } from "../ocr-match";
+
 export type Primitive = string | number | boolean;
 export type DataValue =
     | Primitive
@@ -13,6 +15,8 @@ export interface VdsResult {
     vds_standard?: string;
     testdata?: boolean;
     sign_is_valid?: boolean;
+    // Document scan only: 2D-Doc fields found or not in the page's printed text.
+    ocrMatch?: OcrMatch;
 }
 
 type UnknownRecord = Record<string, unknown>;
@@ -59,6 +63,16 @@ export function normalizeVdsResult(value: unknown): VdsResult | null {
         sign_is_valid:
             typeof value.sign_is_valid === "boolean"
                 ? value.sign_is_valid
+                : undefined,
+        ocrMatch:
+            isPlainObject(value.ocrMatch) &&
+            Array.isArray(value.ocrMatch.found) &&
+            Array.isArray(value.ocrMatch.missing)
+                ? {
+                      ...(value.ocrMatch as OcrMatch),
+                      // entries saved before unchecked fields were listed
+                      unchecked: (value.ocrMatch.unchecked as string[]) ?? [],
+                  }
                 : undefined,
     };
 }

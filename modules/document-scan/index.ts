@@ -12,6 +12,8 @@ export type ScannedCode = {
     data?: string;
     dataMatrixCodewords?: string;
     messageBytes?: string;
+    // iOS document scan/import: the OCR text of the page carrying the code (src/ocr-match.ts).
+    pageText?: string;
 };
 
 // iOS: VisionKit scanner + Vision (DataMatrix included), see ios/DocumentScanModule.swift.

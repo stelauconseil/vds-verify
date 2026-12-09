@@ -3,18 +3,46 @@ import Vision
 
 // Plain Vision/Core Image so it also builds on macOS for testing against sample pages.
 func detectCodes(in image: CIImage) throws -> [ScannedCode] {
-  let codes = try detect(image)
+  var codes = try detect(image)
   // A full-resolution photo gains nothing from upscaling, only memory.
-  if !codes.isEmpty || max(image.extent.width, image.extent.height) > 2000 { return codes }
-  // A small dense 2D-Doc (~2 cm on A4) on a ~1200 px page has too few pixels per module for
-  // Vision; a 2x upscale + light unsharp recovers it. It does not recover blur or B&W-filtered scans.
-  let upscaled = image
-    .applyingFilter("CILanczosScaleTransform", parameters: ["inputScale": 2.0])
-    .applyingFilter("CIUnsharpMask", parameters: ["inputRadius": 1.0, "inputIntensity": 0.5])
-  return try detect(upscaled)
+  if codes.isEmpty && max(image.extent.width, image.extent.height) <= 2000 {
+    // A small dense 2D-Doc (~2 cm on A4) on a ~1200 px page has too few pixels per module for
+    // Vision; a 2x upscale + light unsharp recovers it. It does not recover blur or B&W-filtered scans.
+    let upscaled = image
+      .applyingFilter("CILanczosScaleTransform", parameters: ["inputScale": 2.0])
+      .applyingFilter("CIUnsharpMask", parameters: ["inputRadius": 1.0, "inputIntensity": 0.5])
+    codes = try detect(upscaled)
+  }
+  // The page's text, for the JS check that the printed fields match the code (src/ocr-match.ts).
+  // ponytail: only the page carrying the code; read the other pages if fields print elsewhere.
+  guard !codes.isEmpty, let text = recognizeText(image) else { return codes }
+  return codes.map { code in code.merging(["pageText": text]) { $1 } }
 }
 
-// ["data": text, "dataMatrixCodewords": base64]. The text can mangle binary content (ICAO
+// On-device OCR; nil if it fails or runs late (the scan still works without the check).
+// ~0.2 s once warm, but Vision's first text request loads its model (25 s seen on a Mac):
+// cancelled after `timeout` so the verification never waits on the indicator.
+private func recognizeText(_ image: CIImage, timeout: TimeInterval = 3) -> String? {
+  let request = VNRecognizeTextRequest()
+  request.recognitionLevel = .accurate
+  request.usesLanguageCorrection = false  // names and numbers are not dictionary words
+  request.recognitionLanguages = ["fr-FR", "en-US"]
+  let done = DispatchSemaphore(value: 0)
+  var ok = false
+  DispatchQueue.global(qos: .userInitiated).async {
+    ok = (try? VNImageRequestHandler(ciImage: image, options: [:]).perform([request])) != nil
+    done.signal()
+  }
+  guard done.wait(timeout: .now() + timeout) == .success else {
+    request.cancel()  // the model keeps loading in the background: the next scan gets it
+    return nil
+  }
+  guard ok else { return nil }
+  let lines = (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }
+  return lines.isEmpty ? nil : lines.joined(separator: "\n")
+}
+
+// ["data": text, "dataMatrixCodewords": base64, "pageText": OCR]. The text can mangle binary content (ICAO
 // seals); the Data Matrix codewords are exact and decoded in JS (src/datamatrix.ts), like
 // the camera's (patches/expo-camera).
 typealias ScannedCode = [String: String]
