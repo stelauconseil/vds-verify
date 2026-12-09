@@ -1,13 +1,13 @@
-# App Store — VDS Verify 2.7.4
+# App Store — VDS Verify 2.7.5
 
-Fiche App Store Connect de la version 2.7.4 (iPhone, iPad). Base : fiche de la 2.7.3,
-mise à jour pour la 2.7.4.
+Fiche App Store Connect de la version 2.7.5 (iPhone, iPad). Base : fiche de la 2.7.4,
+mise à jour pour la 2.7.5.
 
 ## Informations générales
 
 | Champ                        | Valeur                                                                                                           |
 | ---------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Version                      | 2.7.4                                                                                                            |
+| Version                      | 2.7.5                                                                                                            |
 | Identifiant Apple            | 6463440128                                                                                                       |
 | Bundle ID                    | com.stelau.vdsverify                                                                                             |
 | Vendeur                      | Stelau Conseil                                                                                                   |
@@ -33,16 +33,18 @@ Champs non publics, à reprendre depuis App Store Connect : sous-titre, mots-cl�
 ### FR
 
 ```
-• Cachets VDS de l'OACI (ICAO Doc 9303 partie 13) : lecture fiable du Datamatrix, avec l'appareil photo comme sur un document scanné ou importé.
-• Onglet Document : un indicateur s'affiche pendant la vérification du document.
+• Document scanné ou importé : VDS Verify compare les données du 2D-Doc au texte imprimé sur la page et affiche un indice de concordance, pour repérer un 2D-Doc recopié sur un autre document.
+• Exports PDF et JSON : résultat de la concordance, champ par champ.
+• Un message « Vérification du document en cours » accompagne l'indicateur.
 • Corrections diverses.
 ```
 
 ### EN
 
 ```
-• ICAO VDS seals (Doc 9303 Part 13): reliable Datamatrix reading, with the camera as well as on a scanned or imported document.
-• Document tab: a progress indicator shows while the document is being verified.
+• Scanned or imported document: VDS Verify compares the 2D-Doc data with the text printed on the page and shows a match index, to spot a 2D-Doc copied onto another document.
+• PDF and JSON exports: the match result, field by field.
+• A "Verifying the document" message now shows with the progress indicator.
 • Bug fixes.
 ```
 
@@ -56,7 +58,7 @@ Vous avez des difficultés à vérifier l'authenticité de documents professionn
 Reconnue comme un outil professionnel de premier plan, cette application de numérisation garantit une confiance absolue dans votre processus de vérification de documents.
 
 VÉRIFICATION INSTANTANÉE ET SÉCURISÉE
-Protégez votre entreprise contre la fraude en vérifiant les signatures électroniques et les certificats en quelques secondes. Dirigez simplement votre appareil photo vers n'importe quel code VDS, CEV ou 2D-Doc pour décoder et valider instantanément les données de sécurité intégrées. Sur un document papier, photographiez la page entière avec l'onglet Document : le 2D-Doc est trouvé automatiquement.
+Protégez votre entreprise contre la fraude en vérifiant les signatures électroniques et les certificats en quelques secondes. Dirigez simplement votre appareil photo vers n'importe quel code VDS, CEV ou 2D-Doc pour décoder et valider instantanément les données de sécurité intégrées. Sur un document papier, photographiez la page entière avec l'onglet Document : le 2D-Doc est trouvé automatiquement, et ses données sont comparées au texte imprimé sur la page.
 
 CONFORMITÉ COMPLÈTE
 Assurez-vous que vos contrôles de documents respectent les normes réglementaires strictes. L'application prend entièrement en charge les spécifications nationales et internationales, offrant une visibilité claire sur les détails de l'émetteur, la validité du certificat et l'intégrité de la signature.
@@ -65,6 +67,7 @@ FONCTIONNALITÉS CLÉS
 • Numérisation instantanée via une intégration de caméra haute précision
 • Onglet Document : photographiez la page entière ou importez une photo ou un PDF, le 2D-Doc est trouvé automatiquement
 • Vérification cryptographique des signatures numériques en temps réel
+• Concordance avec le document : les données du 2D-Doc sont recherchées dans le texte imprimé, pour repérer un 2D-Doc recopié sur un faux
 • Analyse détaillée de l'émetteur, des dates de validité et des données de conformité
 • Historique local des scans avec options d'épinglage et de suppression facile
 • Exportation sécurisée des données aux formats structurés JSON ou PDF
@@ -92,7 +95,7 @@ Are you struggling to verify the authenticity of critical business documents on 
 Recognized as an outstanding utility, this professional-grade scanner ensures absolute trust in your document verification workflow.
 
 SECURE INSTANT VERIFICATION
-Protect your business from fraud by verifying electronic signatures and certificates in seconds. Simply point your camera at any VDS, CEV, or 2D-Doc barcode to decode and validate the embedded security data instantly. On a paper document, snap the whole page with the Document tab and the 2D-Doc is found for you.
+Protect your business from fraud by verifying electronic signatures and certificates in seconds. Simply point your camera at any VDS, CEV, or 2D-Doc barcode to decode and validate the embedded security data instantly. On a paper document, snap the whole page with the Document tab and the 2D-Doc is found for you, then checked against the text printed on the page.
 
 COMPREHENSIVE COMPLIANCE
 Ensure your document checks meet strict regulatory standards. The app fully supports international and national specifications, providing clear visibility into issuer details, certificate validity, and signature integrity.
@@ -101,6 +104,7 @@ KEY FEATURES
 • Instant scan via high-precision camera integration
 • Document tab: snap the whole page or import a photo or a PDF, the 2D-Doc is found for you
 • Real-time cryptographic signature verification
+• Document match: the 2D-Doc data is looked up in the printed text, to spot a 2D-Doc copied onto a forgery
 • Detailed breakdown of issuer, validity dates, and compliance data
 • Local scan history with pinning and easy deletion options
 • Secure data export in structured JSON or PDF formats
@@ -136,10 +140,11 @@ Même ordre pour chaque appareil, dans `fr/` et `en/`. Générées par `scripts/
 | `01-scan.png`           | Scannez le cachet électronique | Scan the digital seal |
 | `02-document.png`       | Aussi sur papier               | Paper documents too   |
 | `03-identity.png`       | Un verdict immédiat            | An instant verdict    |
-| `04-details.png`        | Signature vérifiée             | Verified signature    |
-| `05-driving-record.png` | Aussi pour le permis           | Driving records too   |
-| `06-history.png`        | Retrouvez vos contrôles        | Find past checks      |
-| `07-identity-dark.png`  | Clair ou sombre                | Light or dark         |
+| `04-match.png`          | Comparé au document            | Does the page match?  |
+| `05-details.png`        | Signature vérifiée             | Verified signature    |
+| `06-driving-record.png` | Aussi pour le permis           | Driving records too   |
+| `07-history.png`        | Retrouvez vos contrôles        | Find past checks      |
+| `08-identity-dark.png`  | Clair ou sombre                | Light or dark         |
 
 ## À vérifier avant envoi
 
